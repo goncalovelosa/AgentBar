@@ -166,6 +166,102 @@ final class DetailPopoverViewTests: XCTestCase {
         XCTAssertEqual(DetailPopoverView.resolvedVersionString(from: [:]), "unknown")
     }
 
+    // MARK: - Worst-provider subtitle
+
+    func testWorstProviderSummaryFormatsPeakPercentageAndReset() {
+        let now = Date()
+        let usage = UsageData(
+            service: .claude,
+            fiveHourUsage: UsageMetric(used: 82, total: 100, unit: .percent, resetTime: now.addingTimeInterval(4320)),
+            weeklyUsage: UsageMetric(used: 50, total: 100, unit: .percent, resetTime: now.addingTimeInterval(7 * 24 * 3600)),
+            lastUpdated: now,
+            isAvailable: true
+        )
+
+        // peak = max(82%, 50%) = 82%; soonest positive reset = 72m -> "1h 12m"
+        XCTAssertEqual(
+            DetailPopoverView.worstProviderSummary([usage], now: now),
+            "Claude Code · 82% · resets 1h 12m"
+        )
+    }
+
+    func testWorstProviderSummaryPicksMostUrgentProvider() {
+        let now = Date()
+        let claude = UsageData(
+            service: .claude,
+            fiveHourUsage: UsageMetric(used: 82, total: 100, unit: .percent, resetTime: now.addingTimeInterval(3600)),
+            weeklyUsage: nil,
+            lastUpdated: now,
+            isAvailable: true
+        )
+        let codex = UsageData(
+            service: .codex,
+            fiveHourUsage: UsageMetric(used: 40, total: 100, unit: .percent, resetTime: now.addingTimeInterval(3600)),
+            weeklyUsage: nil,
+            lastUpdated: now,
+            isAvailable: true
+        )
+
+        XCTAssertEqual(
+            DetailPopoverView.worstProviderSummary([codex, claude], now: now),
+            "Claude Code · 82% · resets 1h 0m"
+        )
+    }
+
+    func testWorstProviderSummaryOmitsResetWhenNonePositive() {
+        let now = Date()
+        let usage = UsageData(
+            service: .claude,
+            fiveHourUsage: UsageMetric(used: 82, total: 100, unit: .percent, resetTime: now.addingTimeInterval(-60)),
+            weeklyUsage: UsageMetric(used: 50, total: 100, unit: .percent, resetTime: now.addingTimeInterval(-120)),
+            lastUpdated: now,
+            isAvailable: true
+        )
+
+        XCTAssertEqual(
+            DetailPopoverView.worstProviderSummary([usage], now: now),
+            "Claude Code · 82%"
+        )
+    }
+
+    func testWorstProviderSummaryNilWhenNoAvailableProviders() {
+        let unavailable = UsageData(
+            service: .claude,
+            fiveHourUsage: UsageMetric(used: 82, total: 100, unit: .percent, resetTime: nil),
+            weeklyUsage: nil,
+            lastUpdated: Date(),
+            isAvailable: false
+        )
+        XCTAssertNil(DetailPopoverView.worstProviderSummary([unavailable]))
+    }
+
+    // MARK: - Countdown formatting
+
+    func testFormatCountdownBoundaries() {
+        XCTAssertEqual(DetailPopoverView.formatCountdown(0), "0m")
+        XCTAssertEqual(DetailPopoverView.formatCountdown(30 * 60), "30m")
+        XCTAssertEqual(DetailPopoverView.formatCountdown(60 * 60), "1h 0m")
+        XCTAssertEqual(DetailPopoverView.formatCountdown(25 * 3600), "1d 1h")
+        XCTAssertEqual(DetailPopoverView.formatCountdown(-100), "0m")
+    }
+
+    // MARK: - Staleness
+
+    func testIsStaleFalseWhenRecent() {
+        let now = Date()
+        XCTAssertFalse(DetailPopoverView.isStale(latestUpdated: now.addingTimeInterval(-60), now: now))
+    }
+
+    func testIsStaleTruePastThreshold() {
+        let now = Date()
+        let stale = now.addingTimeInterval(-(DetailPopoverView.staleDataThreshold + 1))
+        XCTAssertTrue(DetailPopoverView.isStale(latestUpdated: stale, now: now))
+    }
+
+    func testIsStaleFalseWhenNil() {
+        XCTAssertFalse(DetailPopoverView.isStale(latestUpdated: nil))
+    }
+
     private func makeUsageRows(count: Int) -> [UsageData] {
         let services = ServiceType.allCases
         return (0..<count).map { index in
