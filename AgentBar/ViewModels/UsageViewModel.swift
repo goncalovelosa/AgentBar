@@ -8,7 +8,7 @@ final class UsageViewModel: ObservableObject {
     @Published var isLoading: Bool = false
 
     private static let serviceOrder: [ServiceType] = [
-        .claude, .codex, .gemini, .copilot, .cursor, .opencode, .zai
+        .claude, .codex, .gemini, .copilot, .cursor, .opencode, .zai, .kimi, .minimax
     ]
 
     private var providers: [any UsageProviderProtocol]
@@ -170,6 +170,14 @@ final class UsageViewModel: ObservableObject {
 
         if isEnabled("zaiEnabled", in: defaults) {
             providers.append(ZaiUsageProvider())
+        }
+
+        if isEnabled("kimiEnabled", in: defaults) {
+            providers.append(KimiUsageProvider())
+        }
+
+        if isEnabled("minimaxEnabled", in: defaults) {
+            providers.append(MiniMaxUsageProvider())
         }
 
         return providers

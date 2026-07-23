@@ -12,21 +12,33 @@ struct ClaudeOAuthToken: Decodable, Sendable {
 
 struct ClaudeUsageResponse: Decodable, Sendable {
     private let windows: [String: ClaudeUsageWindow]
+    let extraUsage: ClaudeExtraUsage?
 
-    init(windows: [String: ClaudeUsageWindow] = [:]) {
+    init(windows: [String: ClaudeUsageWindow] = [:], extraUsage: ClaudeExtraUsage? = nil) {
         self.windows = windows
+        self.extraUsage = extraUsage
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DynamicCodingKey.self)
         var parsed: [String: ClaudeUsageWindow] = [:]
+        var parsedExtra: ClaudeExtraUsage?
 
         for key in container.allKeys {
+            // Enterprise and Max-overage accounts expose their monthly budget
+            // through `extra_usage`, which has a distinct shape (no resets_at,
+            // extra credit-ledger fields). Parse it separately rather than
+            // coercing it into a rolling window.
+            if key.stringValue == "extra_usage" {
+                parsedExtra = try? container.decode(ClaudeExtraUsage.self, forKey: key)
+                continue
+            }
             if let window = try? container.decode(ClaudeUsageWindow.self, forKey: key) {
                 parsed[key.stringValue] = window
             }
         }
         self.windows = parsed
+        self.extraUsage = parsedExtra
     }
 
     func mergedWindow(for baseKey: String) -> ClaudeUsageWindow? {
@@ -60,6 +72,24 @@ struct ClaudeUsageResponse: Decodable, Sendable {
 struct ClaudeUsageWindow: Decodable, Sendable {
     let utilization: Double
     let resets_at: String?
+}
+
+/// Enterprise and Max-overage accounts expose their monthly budget through the
+/// `extra_usage` block instead of the rolling `five_hour`/`seven_day` windows.
+/// The API returns the consumed fraction as `utilization` (0–100) plus the
+/// credit ledger; `resets_at` is not provided, so the monthly reset stays unknown.
+struct ClaudeExtraUsage: Decodable, Sendable {
+    let is_enabled: Bool?
+    let monthly_limit: Double?
+    let used_credits: Double?
+    let utilization: Double?
+
+    /// Whether this block carries a real percentage to display. A null
+    /// `utilization` (e.g. a fresh Max account with no overage) yields nothing,
+    /// and `is_enabled == false` means the budget is not active.
+    var hasUsableUtilization: Bool {
+        is_enabled != false && utilization != nil
+    }
 }
 
 // MARK: - Provider
@@ -136,8 +166,45 @@ final class ClaudeUsageProvider: UsageProviderProtocol, @unchecked Sendable {
             cacheKey: "claudeUsageCache.sevenDay"
         )
 
-        let planName = (defaults.string(forKey: "claudePlan")
+        let manualPlanName = (defaults.string(forKey: "claudePlan")
             .flatMap { ClaudePlan(rawValue: $0) } ?? .pro).rawValue
+
+        return resolvedUsageData(
+            fiveHour: fiveHour,
+            sevenDay: sevenDay,
+            extraUsage: usageResponse.extraUsage,
+            manualPlanName: manualPlanName
+        )
+    }
+
+    /// Builds the final `UsageData`, applying the Enterprise fallback when the
+    /// rolling five_hour/seven_day windows are absent but the account exposes a
+    /// monthly budget through `extra_usage`. In that case the monthly
+    /// utilization becomes the peak metric (the number the menu bar shows) and
+    /// the plan label resolves to Enterprise regardless of the manual setting,
+    /// since the response shape is conclusive. Pro/Max/Team responses keep
+    /// their rolling windows even when `extra_usage` is present (Max overage).
+    private func resolvedUsageData(
+        fiveHour: UsageMetric,
+        sevenDay: UsageMetric?,
+        extraUsage: ClaudeExtraUsage?,
+        manualPlanName: String
+    ) -> UsageData {
+        let rollingWindowsAbsent = isMetricEmpty(fiveHour) && isMetricEmpty(sevenDay)
+
+        if rollingWindowsAbsent,
+           let extra = extraUsage,
+           extra.hasUsableUtilization,
+           let utilization = extra.utilization {
+            return UsageData(
+                service: .claude,
+                fiveHourUsage: UsageMetric(used: utilization, total: 100, unit: .percent, resetTime: nil),
+                weeklyUsage: nil,
+                lastUpdated: Date(),
+                isAvailable: true,
+                planName: ClaudePlan.enterprise.rawValue
+            )
+        }
 
         return UsageData(
             service: .claude,
@@ -145,8 +212,15 @@ final class ClaudeUsageProvider: UsageProviderProtocol, @unchecked Sendable {
             weeklyUsage: sevenDay,
             lastUpdated: Date(),
             isAvailable: true,
-            planName: planName
+            planName: manualPlanName
         )
+    }
+
+    /// A resolved metric counts as empty when it carries neither usage nor a
+    /// pending reset — i.e. the API returned null for that window this cycle.
+    private func isMetricEmpty(_ metric: UsageMetric?) -> Bool {
+        guard let metric else { return true }
+        return metric.used <= 0 && metric.resetTime == nil
     }
 
     /// Returns cached usage data when available, otherwise re-throws the original error.

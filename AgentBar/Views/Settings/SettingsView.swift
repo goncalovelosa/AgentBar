@@ -41,6 +41,9 @@ struct SettingsView: View {
     @AppStorage("cursorMonthlyLimit") private var cursorMonthlyLimit: Double = 500
 
     @AppStorage("zaiEnabled") private var zaiEnabled = true
+
+    @AppStorage("kimiEnabled") private var kimiEnabled = true
+    @AppStorage("minimaxEnabled") private var minimaxEnabled = true
     @AppStorage(BuyMeACoffeeSettings.hideButtonKey) private var hideBuyMeACoffeeButton = false
 
     @State private var selectedTab: SettingsTab = .usage
@@ -53,6 +56,8 @@ struct SettingsView: View {
     @State private var hasSavedCopilotPAT = false
     @State private var zaiAPIKey: String = ""
     @State private var hasSavedZaiAPIKey = false
+    @State private var minimaxAPIKey: String = ""
+    @State private var hasSavedMinimaxAPIKey = false
     @State private var hookConfigurationStatus: AgentHookConfigurationStatus = .unknown
     @State private var activeTokenSaveAlert: TokenSaveAlert?
     private let keychainSaveAction: @Sendable (String, String) throws -> Void
@@ -316,6 +321,42 @@ struct SettingsView: View {
                     .disabled(!Self.canSaveToken(zaiAPIKey))
                 }
                 Text("Plan and limits are auto-detected from Z.ai API")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Kimi") {
+                Toggle("Enabled", isOn: $kimiEnabled)
+                    .onChange(of: kimiEnabled) { _ in
+                        notifyLimitsChanged()
+                    }
+                Text("Usage is read from the Kimi Code membership quota using the OAuth token stored by `kimi login` (~/.kimi/credentials/kimi-code.json). Run `kimi login` to enable.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("MiniMax") {
+                Toggle("Enabled", isOn: $minimaxEnabled)
+                    .onChange(of: minimaxEnabled) { _ in
+                        notifyLimitsChanged()
+                    }
+                if hasSavedMinimaxAPIKey {
+                    Text("An API key is already saved in Keychain")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text("API Key:")
+                    SecureField("sk-cp...", text: $minimaxAPIKey)
+                        .frame(width: 200)
+                    Button("Save") {
+                        if saveMinimaxAPIKey() {
+                            notifyLimitsChanged()
+                        }
+                    }
+                    .disabled(!Self.canSaveToken(minimaxAPIKey))
+                }
+                Text("Plan and limits are auto-detected from MiniMax Token Plan API (global region). Use your Subscription Key (sk-cp).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -608,6 +649,18 @@ struct SettingsView: View {
         return outcome.didSave
     }
 
+    @discardableResult
+    private func saveMinimaxAPIKey() -> Bool {
+        let outcome = saveTokenWithUIState(
+            minimaxAPIKey,
+            account: ServiceType.minimax.keychainAccount,
+            hasSavedToken: hasSavedMinimaxAPIKey
+        )
+        hasSavedMinimaxAPIKey = outcome.hasSavedToken
+        minimaxAPIKey = outcome.tokenFieldValue
+        return outcome.didSave
+    }
+
     private func saveTokenWithUIState(
         _ token: String,
         account: String,
@@ -665,8 +718,10 @@ struct SettingsView: View {
             hasSavedCopilotPAT = false
         }
         hasSavedZaiAPIKey = KeychainManager.load(account: ServiceType.zai.keychainAccount) != nil
+        hasSavedMinimaxAPIKey = KeychainManager.load(account: ServiceType.minimax.keychainAccount) != nil
         copilotPAT = ""
         zaiAPIKey = ""
+        minimaxAPIKey = ""
     }
 
     private func refreshHookConfigurationStatus() {

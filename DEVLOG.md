@@ -2,6 +2,17 @@
 
 > Iterations 1–69 archived in [DEVLOG-archive.md](DEVLOG-archive.md).
 
+## Iteration 93: Add Kimi (Moonshot) + MiniMax usage providers
+- **ServiceType**: Registered `.kimi` (shortName `KM`, indigo color) and `.minimax` (shortName `MM`, pink color) across all switch statements; both reuse default `5h`/`7d` labels so they qualify for the History secondary window (`hasFiveHourSevenDayStructure`).
+- **KimiUsageProvider**: Reads OAuth credential from `~/.kimi/credentials/kimi-code.json`, auto-refreshes the access token via `POST https://auth.kimi.com/api/oauth/token` (client_id `17e5f671-d194-4dfb-9706-5516cb48c098`) when within a 300s expiry buffer, and fetches `GET https://api.kimi.com/coding/v1/usages`. Parses weekly overall `usage` and the 5h window from `limits[]` (matched by `window.duration == 300` MINUTE). Added `FlexibleDouble` to decode numbers that Kimi returns as JSON strings; token refresh is async (`@Sendable` closure) to avoid thread-pool starvation.
+- **MiniMaxUsageProvider**: Mirrors ZaiUsageProvider. `GET https://www.minimax.io/v1/token_plan/remains` with a Keychain API key; prefers the aggregate `general` entry in `model_remains`; converts remaining%→used% for the rolling 5h interval and weekly windows. Weekly metric is only surfaced when `current_weekly_status == 1` so legacy plans without weekly quota aren't shown as 100% used. Epoch timestamps auto-detect seconds vs milliseconds.
+- **UsageViewModel**: Appended `.kimi`/`.minimax` to `serviceOrder`, gated behind `kimiEnabled`/`minimaxEnabled` `@AppStorage` flags in `buildProviders()`.
+- **SettingsView**: Added a Kimi section (caption-only — credential is auto-read, no key entry) and a MiniMax section (`sk-cp...` SecureField + Save via `saveMinimaxAPIKey()`).
+- **Tests**: Added `KimiUsageProviderTests` (13 tests) and `MiniMaxUsageProviderTests` (9 tests), each with its own `MockURLProtocol`; cover parsing, error paths, cache TTL, and Kimi refresh/persistence.
+- **Project**: Regenerated `AgentBar.xcodeproj` with `xcodegen generate` to include the 4 new source/test files.
+- **Build hardening**: Added missing `.kimi`/`.minimax` cases to `UsageHistoryViewModel.fallbackUnit` (Kimi→`.requests`, MiniMax→`.percent` for both windows); gave `FlexibleDouble` an explicit `init(value:)` (memberwise init isn't synthesized when a custom `init(from:)` exists); title-cased the Kimi membership level in `resolvePlanName` (`LEVEL_INTERMEDIATE` → `Intermediate`).
+- All 309 tests passing (1 skipped: opt-in system Keychain test).
+
 ## Iteration 92: Align notification delivery and custom sound playback
 - **Notification ordering refactor**: `AgentNotifyNotificationService` now posts `UNNotificationRequest` first, then plays custom sound. This reduces timing skew between Notification Center card creation and audible feedback.
 - **Custom sound preflight**: Added `NotifySoundManager.canPlay(for:service:)` so notification content can choose between custom path (`sound=nil`) and system default (`.default`) before posting.

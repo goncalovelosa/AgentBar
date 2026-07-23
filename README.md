@@ -23,6 +23,8 @@ macOS menu bar app that tracks AI coding assistant usage in one place.
 | GitHub Copilot | GitHub Copilot API (PAT from Keychain) |
 | Cursor | Cursor API + local SQLite DB |
 | Z.ai | Z.ai quota API (API key from Keychain) |
+| Kimi | Kimi Code quota API (OAuth token from `~/.kimi/credentials/`) |
+| MiniMax | MiniMax token-plan API (API key from Keychain) |
 
 ## Features
 
