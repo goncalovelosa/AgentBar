@@ -48,30 +48,46 @@ final class StatusBarDisplayPlannerTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.service), [.claude, .codex])
     }
 
-    func testMaxScrollIndexIsZeroWhenServicesWithinVisibleCount() {
+    func testMostUrgentServicePicksHighestSeverity() {
         let services = [
-            makeUsage(service: .claude, fiveHourPct: 0.95),
-            makeUsage(service: .codex, fiveHourPct: 0.90),
-            makeUsage(service: .gemini, fiveHourPct: 0.85)
+            makeUsage(service: .claude, fiveHourPct: 0.50),
+            makeUsage(service: .codex, fiveHourPct: 0.70),
+            makeUsage(service: .gemini, fiveHourPct: 0.95)
         ]
 
-        let ranked = StatusBarDisplayPlanner.rankedServices(from: services)
-        XCTAssertEqual(StatusBarDisplayPlanner.maxScrollIndex(for: ranked), 0)
+        let urgent = StatusBarDisplayPlanner.mostUrgentService(from: services)
+        XCTAssertEqual(urgent?.service, .gemini)
     }
 
-    func testMaxScrollIndexEqualsOverflowRowCount() {
+    func testMostUrgentServiceBreaksTiesByPercentage() {
         let services = [
-            makeUsage(service: .claude, fiveHourPct: 0.99),
-            makeUsage(service: .codex, fiveHourPct: 0.98),
-            makeUsage(service: .gemini, fiveHourPct: 0.97),
-            makeUsage(service: .copilot, fiveHourPct: 0.96),
-            makeUsage(service: .cursor, fiveHourPct: 0.95),
-            makeUsage(service: .zai, fiveHourPct: 0.94),
-            makeUsage(service: .claude, fiveHourPct: 0.93)
+            makeUsage(service: .claude, fiveHourPct: 0.90),
+            makeUsage(service: .codex, fiveHourPct: 0.99)
         ]
 
-        let ranked = StatusBarDisplayPlanner.rankedServices(from: services)
-        XCTAssertEqual(StatusBarDisplayPlanner.maxScrollIndex(for: ranked), 4)
+        let urgent = StatusBarDisplayPlanner.mostUrgentService(from: services)
+        XCTAssertEqual(urgent?.service, .codex)
+    }
+
+    func testMostUrgentServiceIgnoresUnavailable() {
+        let services = [
+            makeUsage(service: .claude, fiveHourPct: 0.95, available: false),
+            makeUsage(service: .codex, fiveHourPct: 0.30)
+        ]
+
+        let urgent = StatusBarDisplayPlanner.mostUrgentService(from: services)
+        XCTAssertEqual(urgent?.service, .codex)
+    }
+
+    func testMostUrgentServiceReturnsNilWhenEmpty() {
+        XCTAssertNil(StatusBarDisplayPlanner.mostUrgentService(from: []))
+    }
+
+    func testServiceOrderIncludesAllProviders() {
+        XCTAssertEqual(
+            StatusBarDisplayPlanner.serviceOrder,
+            [.claude, .codex, .gemini, .copilot, .cursor, .opencode, .zai, .kimi, .minimax]
+        )
     }
 
     func testTieBreakUsesServiceOrder() {
@@ -83,13 +99,6 @@ final class StatusBarDisplayPlannerTests: XCTestCase {
 
         let ranked = StatusBarDisplayPlanner.rankedServices(from: services)
         XCTAssertEqual(ranked.map(\.service), [.claude, .codex, .zai])
-    }
-
-    func testTopPriorityHoldIsLongerThanStepHold() {
-        XCTAssertGreaterThan(
-            StatusBarDisplayPlanner.topPriorityHoldSeconds,
-            StatusBarDisplayPlanner.scrollStepHoldSeconds
-        )
     }
 
     private func makeUsage(

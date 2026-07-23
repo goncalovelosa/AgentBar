@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// Menu-bar status surface: the rotating stacked bar.
+///
+/// The three most urgent providers are shown as rows of dual bars (5h usage
+/// over weekly usage), auto-rotating through the rest when there are more than
+/// `visibleRowCount` providers. Hovering pauses the rotation and jumps back to
+/// the top. Colours shift brand → amber → red by severity, so nominal usage
+/// keeps each provider's brand identity and only near-limit/at-limit providers
+/// diverge to an alert colour.
 struct StackedBarView: View {
     let services: [UsageData]
     var hasError: Bool = false
@@ -11,6 +19,9 @@ struct StackedBarView: View {
         StatusBarDisplayPlanner.rankedServices(from: services)
     }
 
+    /// Recomputes the rotation task whenever the ranked set, any of its
+    /// percentages, or the hover state changes — so the loop always reflects
+    /// the latest data without restarting mid-transition.
     private var cycleTaskID: String {
         let signature = rankedServices
             .map { usage in
@@ -35,7 +46,7 @@ struct StackedBarView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 24, height: 20)
+            .frame(width: 24, height: StatusBarDisplayPlanner.viewportHeight)
         } else {
             scrollingRows
                 .onHover { hovering in
@@ -111,38 +122,53 @@ struct StackedBarView: View {
     }
 }
 
+/// One ranked provider rendered as: peak percentage + a dual horizontal bar.
+///
+/// The percentage is the primary read (the exact level), and the provider is
+/// identified by colour — brand colours when nominal, shared amber/red when
+/// elevated/critical. The bar overlays the 5-hour window (solid) on the weekly
+/// window (light), over a faint track. Full detail lives one click away in the
+/// popover, so the menu bar stays a glanceable signal.
 struct SingleBarView: View {
     let usage: UsageData
 
+    private var tint: Color { usage.severity.color(for: usage.service) }
+    private var weeklyTint: Color {
+        usage.severity == .nominal ? usage.service.lightColor : tint.opacity(0.5)
+    }
+    private var peakPercent: Int { Int((usage.peakPercentage * 100).rounded()) }
+
     var body: some View {
-        HStack(spacing: 2) {
-            Text(usage.service.shortName)
-                .font(.system(size: 6, weight: .medium, design: .rounded))
-                .foregroundStyle(usage.service.darkColor)
-                .frame(width: 14, alignment: .trailing)
+        HStack(spacing: 3) {
+            Text("\(peakPercent)%")
+                .font(.system(size: 7, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(tint)
+                .frame(width: 20, alignment: .trailing)
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     // Background — visible outline when empty
                     RoundedRectangle(cornerRadius: 1.5)
-                        .fill(usage.service.darkColor.opacity(0.15))
+                        .fill(tint.opacity(0.15))
 
-                    // Weekly usage (light color)
+                    // Weekly usage (lighter)
                     if let weekly = usage.weeklyUsage, weekly.percentage > 0 {
                         RoundedRectangle(cornerRadius: 1.5)
-                            .fill(usage.service.lightColor)
+                            .fill(weeklyTint)
                             .frame(width: max(2, geo.size.width * weekly.percentage))
                     }
 
-                    // 5-hour usage (dark color, overlaps weekly)
+                    // 5-hour usage (solid, overlaps weekly)
                     if usage.fiveHourUsage.percentage > 0 {
                         RoundedRectangle(cornerRadius: 1.5)
-                            .fill(usage.service.darkColor)
+                            .fill(tint)
                             .frame(width: max(2, geo.size.width * usage.fiveHourUsage.percentage))
                     }
                 }
             }
         }
         .frame(height: StatusBarDisplayPlanner.rowHeight)
+        .help("\(usage.service.rawValue) · \(peakPercent)% peak")
     }
 }

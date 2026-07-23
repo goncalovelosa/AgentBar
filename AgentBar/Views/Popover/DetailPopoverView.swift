@@ -21,14 +21,33 @@ struct DetailPopoverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Header
-            HStack {
-                Text("AgentBar")
-                    .font(.headline)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("AgentBar")
+                        .font(.headline)
+                    if let subtitle = Self.worstProviderSummary(viewModel.usageData) {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(subtitleColor)
+                            .lineLimit(1)
+                    }
+                }
                 Spacer()
+                Button {
+                    Task { await viewModel.fetchAllUsage() }
+                } label: {
+                    Image(systemName: viewModel.isLoading
+                          ? "arrow.triangle.2.circlepath.circle"
+                          : "arrow.clockwise")
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isLoading)
+                .help("Refresh usage")
                 Button(action: openSettings) {
                     Image(systemName: "gearshape")
                 }
                 .buttonStyle(.plain)
+                .help("Settings")
             }
 
             Divider()
@@ -73,9 +92,16 @@ struct DetailPopoverView: View {
                             .font(.caption)
                             .foregroundStyle(.orange)
                     } else {
-                        Text("Last updated: \(relativeTimeString())")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 3) {
+                            if Self.isStale(latestUpdated: latestUpdated) {
+                                Image(systemName: "exclamationmark.triangle")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Text("Last updated: \(relativeTimeString())")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Text(Self.versionString)
                         .font(.caption2)
@@ -93,6 +119,66 @@ struct DetailPopoverView: View {
         .frame(width: 320, height: 480)
     }
 
+    private var worstProvider: UsageData? {
+        StatusBarDisplayPlanner.mostUrgentService(from: viewModel.usageData)
+    }
+
+    /// Subtitle stays calm (secondary) when nothing is urgent and only adopts
+    /// amber/red once a provider crosses a severity threshold.
+    private var subtitleColor: Color {
+        guard let worst = worstProvider else { return .secondary }
+        switch worst.severity {
+        case .nominal:  return .secondary
+        case .elevated: return UsageSeverity.elevatedColor
+        case .critical: return UsageSeverity.criticalColor
+        }
+    }
+
+    private var latestUpdated: Date? {
+        viewModel.usageData.map(\.lastUpdated).max()
+    }
+
+    /// One dense line for the most urgent provider, e.g.
+    /// "Claude Code · 82% · resets 1h 12m". Returns nil when no provider is
+    /// available. Pure (takes `now`) so it is directly unit-testable.
+    static func worstProviderSummary(_ usageData: [UsageData], now: Date = Date()) -> String? {
+        guard let worst = StatusBarDisplayPlanner.mostUrgentService(from: usageData) else { return nil }
+        let pct = Int((worst.peakPercentage * 100).rounded())
+        if let reset = soonestPositiveReset(for: worst, now: now) {
+            return "\(worst.service.rawValue) · \(pct)% · resets \(formatCountdown(reset.timeIntervalSince(now)))"
+        }
+        return "\(worst.service.rawValue) · \(pct)%"
+    }
+
+    /// Data is considered stale once the newest reading is older than this.
+    static let staleDataThreshold: TimeInterval = 600
+
+    static func isStale(latestUpdated: Date?, now: Date = Date()) -> Bool {
+        guard let latest = latestUpdated else { return false }
+        return now.timeIntervalSince(latest) > staleDataThreshold
+    }
+
+    private static func soonestPositiveReset(for usage: UsageData, now: Date) -> Date? {
+        [usage.fiveHourUsage.resetTime, usage.weeklyUsage?.resetTime]
+            .compactMap { $0 }
+            .filter { $0.timeIntervalSince(now) > 0 }
+            .min()
+    }
+
+    static func formatCountdown(_ interval: TimeInterval) -> String {
+        let totalSeconds = max(0, Int(interval))
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
+        if hours >= 24 {
+            let days = hours / 24
+            return "\(days)d \(hours % 24)h"
+        }
+        if hours > 0 {
+            return "\(hours)h \(minutes)m"
+        }
+        return "\(minutes)m"
+    }
+
     private func openSettings() {
         PopoverController.shared.hide()
         SettingsWindowController.shared.show()
@@ -105,7 +191,7 @@ struct DetailPopoverView: View {
     private static let bmcSupportURL = URL(string: "https://buymeacoffee.com/_scari")!
 
     static func sortedForDisplay(_ usageData: [UsageData]) -> [UsageData] {
-        let serviceOrder: [ServiceType] = [.claude, .codex, .gemini, .copilot, .cursor, .opencode, .zai]
+        let serviceOrder = StatusBarDisplayPlanner.serviceOrder
         return usageData.sorted { lhs, rhs in
             let lhsScore = max(lhs.fiveHourUsage.percentage, lhs.weeklyUsage?.percentage ?? 0)
             let rhsScore = max(rhs.fiveHourUsage.percentage, rhs.weeklyUsage?.percentage ?? 0)
@@ -169,7 +255,7 @@ struct ServiceDetailRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Circle()
-                    .fill(data.service.darkColor)
+                    .fill(data.severity.color(for: data.service))
                     .frame(width: 8, height: 8)
                 Text(data.service.rawValue)
                     .font(.subheadline.weight(.medium))
@@ -229,8 +315,16 @@ struct MetricRow: View {
             }
             Text("\(Int(metric.percentage * 100))%")
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(metric.percentage > 0.8 ? .red : .primary)
+                .foregroundStyle(percentageColor)
                 .frame(width: 30, alignment: .trailing)
+        }
+    }
+
+    private var percentageColor: Color {
+        switch UsageSeverity.from(metric.percentage) {
+        case .nominal:  return .primary
+        case .elevated: return UsageSeverity.elevatedColor
+        case .critical: return UsageSeverity.criticalColor
         }
     }
 
@@ -271,6 +365,8 @@ struct MetricRow: View {
 struct MiniBarView: View {
     let data: UsageData
 
+    private var tint: Color { data.severity.color(for: data.service) }
+
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
@@ -278,11 +374,11 @@ struct MiniBarView: View {
                     .fill(Color.gray.opacity(0.2))
                 if let weekly = data.weeklyUsage, weekly.percentage > 0 {
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(data.service.lightColor)
+                        .fill(tint.opacity(0.45))
                         .frame(width: geo.size.width * weekly.percentage)
                 }
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(data.service.darkColor)
+                    .fill(tint)
                     .frame(width: geo.size.width * data.fiveHourUsage.percentage)
             }
         }
