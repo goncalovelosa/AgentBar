@@ -30,6 +30,7 @@
 		3DC8AC0C7189CC2E326C6EB3 /* CursorUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8CE2D6F4A6ABDA2B44C2DEB /* CursorUsageProvider.swift */; };
 		3EB7983C4CE520C1C2470EC1 /* NotifySoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CACABC16CB1546B3A6BE16C /* NotifySoundManager.swift */; };
 		3EE38AF1E8FFB7BF1329041C /* ClaudeUsageProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6571F420208CAEE28D0D6C /* ClaudeUsageProviderTests.swift */; };
+		47B94D01F3E3A04A8CE277E0 /* MiniMaxUsageProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296735EB0E7864A9AA06B7CF /* MiniMaxUsageProviderTests.swift */; };
 		522555AED1FB1419AA6E574B /* ClaudeHookNotifyEventDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5E8FE4C68C3CE713FD06DB8 /* ClaudeHookNotifyEventDetectorTests.swift */; };
 		52F84DDD177A2422B54BF7F0 /* CursorUsageProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AC6B625FC95A01761E9033B /* CursorUsageProviderTests.swift */; };
 		533357367AE4447BE2722CA3 /* AgentNotifyMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FBF196EA50B4AC289CA4175 /* AgentNotifyMonitor.swift */; };
@@ -53,6 +54,7 @@
 		82DF365B8968015DA3B498A3 /* UsageHistoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC6668398AB9DCC002A69A6 /* UsageHistoryViewModel.swift */; };
 		84C78252350FB71225C81B0C /* AgentNotifySettingsMigrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE9AEDC7AABDFEDA82EEFAFE /* AgentNotifySettingsMigrator.swift */; };
 		880A05A4E11F32E7274856AF /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = F17BA952C208A2A34C428D88 /* libsqlite3.tbd */; };
+		89E2333A3C73465C21A88A5B /* KimiUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34FF70C1852B68F2F1E9096 /* KimiUsageProvider.swift */; };
 		8BE689C023415F0474D77FA1 /* JSONLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1127309F4FA3F73A4684352 /* JSONLParser.swift */; };
 		8D605A7D5A16AE0686002B22 /* CodexNotifyEventDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE3ED42D28F4B85660CCC365 /* CodexNotifyEventDetector.swift */; };
 		8D783D75FE09CB5A1ACADFC8 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 385332CCF14C0EA15933B029 /* SettingsView.swift */; };
@@ -61,7 +63,9 @@
 		9FA537772F4F3CC5B45A746E /* CopilotUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AEF729EA116BEFCD2ACFBBB /* CopilotUsageProvider.swift */; };
 		AB6333F999691631FD87956E /* GeminiUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6992AA8505D71EC3A51E135A /* GeminiUsageProvider.swift */; };
 		AE14A083E789364044DDDBB4 /* SoundPackViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D063BCD6702BDBAC26821BE /* SoundPackViewModel.swift */; };
+		B0A724AE23C49C5183D74B71 /* KimiUsageProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E0347A564950D5D649924EA /* KimiUsageProviderTests.swift */; };
 		B0B409FBDD0FA8087C54774D /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = F17BA952C208A2A34C428D88 /* libsqlite3.tbd */; };
+		B133D28ECA08E5274194B5BB /* MiniMaxUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 009D2D2BCB3CCABBC3931F13 /* MiniMaxUsageProvider.swift */; };
 		B6914F1BDBD0282CF2FBA0E3 /* AgentNotifyEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A8959B82D8511470A7DBFC /* AgentNotifyEvent.swift */; };
 		B76250CE8900A1026B63AB92 /* AgentBarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8259B8727B73CB3C81B552FC /* AgentBarApp.swift */; };
 		B80C752B92E86365DAFCA9A7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9DEB166D42438C7DCE3A222A /* Assets.xcassets */; };
@@ -97,6 +101,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		009D2D2BCB3CCABBC3931F13 /* MiniMaxUsageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniMaxUsageProvider.swift; sourceTree = "<group>"; };
 		013580EE51E83A75B14C85C6 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
 		0283BADCA6CA0E39D3048DED /* ServiceType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceType.swift; sourceTree = "<group>"; };
 		02C1EA9FB777E8FB417FBF2F /* ZaiUsageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZaiUsageProvider.swift; sourceTree = "<group>"; };
@@ -107,6 +112,7 @@
 		1AC6B625FC95A01761E9033B /* CursorUsageProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorUsageProviderTests.swift; sourceTree = "<group>"; };
 		1C8199F37BC8BA7C8EEC2B83 /* UsageViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageViewModel.swift; sourceTree = "<group>"; };
 		20A6ABE351ED25CC0D1A595D /* CodexNotifyEventDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexNotifyEventDetectorTests.swift; sourceTree = "<group>"; };
+		296735EB0E7864A9AA06B7CF /* MiniMaxUsageProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniMaxUsageProviderTests.swift; sourceTree = "<group>"; };
 		3018DAE2F5608489E6507B68 /* ZaiUsageProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZaiUsageProviderTests.swift; sourceTree = "<group>"; };
 		385332CCF14C0EA15933B029 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		3CACABC16CB1546B3A6BE16C /* NotifySoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotifySoundManager.swift; sourceTree = "<group>"; };
@@ -147,7 +153,9 @@
 		9AEF729EA116BEFCD2ACFBBB /* CopilotUsageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotUsageProvider.swift; sourceTree = "<group>"; };
 		9D7FF1A22E962E8BDB20FE18 /* DateUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateUtils.swift; sourceTree = "<group>"; };
 		9DEB166D42438C7DCE3A222A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9E0347A564950D5D649924EA /* KimiUsageProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KimiUsageProviderTests.swift; sourceTree = "<group>"; };
 		A0A93A21D3C3B9F178B46F77 /* CopilotUsageProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopilotUsageProviderTests.swift; sourceTree = "<group>"; };
+		A34FF70C1852B68F2F1E9096 /* KimiUsageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KimiUsageProvider.swift; sourceTree = "<group>"; };
 		A4ADF31265D7CBDAC1A8DBF7 /* CESPRegistryPackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CESPRegistryPackTests.swift; sourceTree = "<group>"; };
 		A993FA9B6D634CC62C5AEEDA /* PopoverControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverControllerTests.swift; sourceTree = "<group>"; };
 		AC18E21D095D18251F7E9DBB /* CodexUsageProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexUsageProviderTests.swift; sourceTree = "<group>"; };
@@ -254,6 +262,8 @@
 				9AEF729EA116BEFCD2ACFBBB /* CopilotUsageProvider.swift */,
 				C8CE2D6F4A6ABDA2B44C2DEB /* CursorUsageProvider.swift */,
 				6992AA8505D71EC3A51E135A /* GeminiUsageProvider.swift */,
+				A34FF70C1852B68F2F1E9096 /* KimiUsageProvider.swift */,
+				009D2D2BCB3CCABBC3931F13 /* MiniMaxUsageProvider.swift */,
 				6C5EA30148527620F8F736B8 /* UsageProviderProtocol.swift */,
 				02C1EA9FB777E8FB417FBF2F /* ZaiUsageProvider.swift */,
 			);
@@ -388,6 +398,8 @@
 				46C159E0C80DB514BBF986E6 /* DetailPopoverViewTests.swift */,
 				E99B80581710AF2E633CAF8E /* GeminiUsageProviderTests.swift */,
 				4B96865FEB478446EB8EBD2A /* JSONLParserTests.swift */,
+				9E0347A564950D5D649924EA /* KimiUsageProviderTests.swift */,
+				296735EB0E7864A9AA06B7CF /* MiniMaxUsageProviderTests.swift */,
 				D9922C35974AACC9488B8F89 /* NotifySocketListenerTests.swift */,
 				48FC8B202CA33D689860FAE5 /* NotifySoundManagerTests.swift */,
 				A993FA9B6D634CC62C5AEEDA /* PopoverControllerTests.swift */,
@@ -462,7 +474,6 @@
 				};
 			};
 			buildConfigurationList = 18EBD4918261E6CD97072B71 /* Build configuration list for PBXProject "AgentBar" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -472,6 +483,7 @@
 			mainGroup = AE6E523C41A821CAAE099A38;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
+			productRefGroup = 587F3A815EB2DE1FC6C1E1BE /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -534,6 +546,8 @@
 				F170BA5EC5D011596BD52DCF /* DetailPopoverViewTests.swift in Sources */,
 				E0F0A0C56AAC3098981FB89C /* GeminiUsageProviderTests.swift in Sources */,
 				3761D447CE922B92BC1E820C /* JSONLParserTests.swift in Sources */,
+				B0A724AE23C49C5183D74B71 /* KimiUsageProviderTests.swift in Sources */,
+				47B94D01F3E3A04A8CE277E0 /* MiniMaxUsageProviderTests.swift in Sources */,
 				C420B1D1427698E09652D796 /* MockUsageProvider.swift in Sources */,
 				D8FCBD401CEBFB777A79CE17 /* NotifySocketListenerTests.swift in Sources */,
 				78B55F10346A71DE9B455590 /* NotifySoundManagerTests.swift in Sources */,
@@ -579,7 +593,9 @@
 				AB6333F999691631FD87956E /* GeminiUsageProvider.swift in Sources */,
 				8BE689C023415F0474D77FA1 /* JSONLParser.swift in Sources */,
 				769EE76128F2E6259C8C7991 /* KeychainManager.swift in Sources */,
+				89E2333A3C73465C21A88A5B /* KimiUsageProvider.swift in Sources */,
 				EE9506818B37AE7612F105AC /* LoginItemManager.swift in Sources */,
+				B133D28ECA08E5274194B5BB /* MiniMaxUsageProvider.swift in Sources */,
 				BDC8AD8D2434ED37CF98B8D4 /* NotifySocketListener.swift in Sources */,
 				3EB7983C4CE520C1C2470EC1 /* NotifySoundManager.swift in Sources */,
 				C47175517E15A6B53B952DB5 /* PopoverController.swift in Sources */,

@@ -536,14 +536,14 @@ final class UsageHistoryViewModel: ObservableObject {
         case .primary:
             switch service {
             case .codex: return .tokens
-            case .gemini, .copilot, .cursor: return .requests
-            case .claude, .zai, .opencode: return .percent
+            case .gemini, .copilot, .cursor, .kimi: return .requests
+            case .claude, .zai, .opencode, .minimax: return .percent
             }
         case .secondary:
             switch service {
             case .codex: return .tokens
-            case .claude: return .percent
-            case .zai: return .requests
+            case .claude, .minimax: return .percent
+            case .zai, .kimi: return .requests
             case .gemini, .copilot, .cursor, .opencode: return nil
             }
         }

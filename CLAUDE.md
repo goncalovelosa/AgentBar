@@ -1,6 +1,6 @@
 # AgentBar - Project Instructions
 
-macOS menu bar app (Swift 6.0, macOS 13.0+) showing usage metrics for Claude Code, OpenAI Codex, Google Gemini, GitHub Copilot, Cursor, Z.ai.
+macOS menu bar app (Swift 6.0, macOS 13.0+) showing usage metrics for Claude Code, OpenAI Codex, Google Gemini, GitHub Copilot, Cursor, Z.ai, Kimi (Moonshot), MiniMax.
 
 ## Language
 
@@ -57,7 +57,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ```
 AgentBar/
   Models/          ServiceType, UsageData, UsageMetric, SubscriptionPlan
-  Services/        UsageProviderProtocol + per-service providers (Claude, Codex, Gemini, Copilot, Cursor, Zai)
+  Services/        UsageProviderProtocol + per-service providers (Claude, Codex, Gemini, Copilot, Cursor, Zai, Kimi, MiniMax)
   ViewModels/      UsageViewModel (@MainActor, parallel TaskGroup fetch)
   Views/
     StatusBar/     StackedBarView (menu bar icon)
@@ -79,6 +79,8 @@ AgentBarTests/   Unit tests per provider + ViewModel + utilities
 | GitHub Copilot | GitHub API (`/copilot_internal/user`) | requests | PAT from Keychain, monthly premium requests, weeklyUsage=nil |
 | Cursor | Cursor API (`/api/usage`) + local SQLite | requests | JWT from `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`, weeklyUsage=nil |
 | Z.ai | REST API (`/api/monitor/usage/quota/limit`) | percent (5h) / requests (MCP) | TOKENS_LIMIT=5h, TIME_LIMIT=monthly MCP |
+| Kimi | REST API (`/coding/v1/usages`) | requests | Kimi Code membership quota; OAuth token auto-read from `~/.kimi/credentials/kimi-code.json` and refreshed via `auth.kimi.com`. 5h=limits[duration=300], weekly=overall `usage` |
+| MiniMax | REST API (`/v1/token_plan/remains`) | percent | API key (`sk-cp...`) from Keychain; global region (minimax.io). Weekly metric surfaced only when `current_weekly_status == 1` |
 
 ## Key Conventions
 
@@ -86,6 +88,6 @@ AgentBarTests/   Unit tests per provider + ViewModel + utilities
 - `weeklyUsage` is optional (`UsageMetric?`) — services with a single window set it to nil
 - `UsageUnit` has `.tokens`, `.requests`, `.dollars`, `.percent` — MetricRow renders differently for each
 - When a provider fetch fails, ViewModel returns zero-usage data (bar stays visible)
-- Service display order: Claude, Codex, Gemini, Copilot, Cursor, Z.ai
+- Service display order: Claude, Codex, Gemini, Copilot, Cursor, Z.ai, Kimi, MiniMax
 - API keys stored in Keychain via `KeychainManager` (service: "com.agentbar.apikeys")
 - External data/claims should be fact-checked against actual API responses before implementing

@@ -8,6 +8,8 @@ enum ServiceType: String, CaseIterable, Codable, Sendable {
     case cursor  = "Cursor"
     case opencode = "OpenCode"
     case zai     = "Z.ai Coding Plan"
+    case kimi    = "Kimi"
+    case minimax = "MiniMax"
 
     var darkColor: Color {
         switch self {
@@ -18,6 +20,8 @@ enum ServiceType: String, CaseIterable, Codable, Sendable {
         case .cursor:  Color(red: 0.15, green: 0.68, blue: 0.38)    // green-600
         case .opencode: Color(red: 0.0, green: 0.62, blue: 0.74)    // cyan-600
         case .zai:     Color(red: 0.486, green: 0.227, blue: 0.929) // violet-600
+        case .kimi:    Color(red: 0.345, green: 0.337, blue: 0.839) // indigo-600
+        case .minimax: Color(red: 0.937, green: 0.169, blue: 0.576) // pink-500
         }
     }
 
@@ -30,6 +34,8 @@ enum ServiceType: String, CaseIterable, Codable, Sendable {
         case .cursor:  Color(red: 0.49, green: 0.89, blue: 0.64)    // green-300
         case .opencode: Color(red: 0.57, green: 0.89, blue: 0.95)   // cyan-300
         case .zai:     Color(red: 0.769, green: 0.710, blue: 0.992) // violet-300
+        case .kimi:    Color(red: 0.647, green: 0.643, blue: 0.937) // indigo-300
+        case .minimax: Color(red: 0.996, green: 0.643, blue: 0.776) // pink-300
         }
     }
 
@@ -42,6 +48,8 @@ enum ServiceType: String, CaseIterable, Codable, Sendable {
         case .cursor:  "CR"
         case .opencode: "OC"
         case .zai:     "Z"
+        case .kimi:    "KM"
+        case .minimax: "MM"
         }
     }
 
@@ -74,6 +82,8 @@ enum ServiceType: String, CaseIterable, Codable, Sendable {
         case .cursor:  "cursor"
         case .opencode: "opencode"
         case .zai:     "zai"
+        case .kimi:    "kimi"
+        case .minimax: "minimax"
         }
     }
 }
