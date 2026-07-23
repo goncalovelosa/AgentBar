@@ -28,6 +28,7 @@ enum ClaudePlan: String, CaseIterable, Codable, Sendable {
     case max5x = "Max 5x"
     case max20x = "Max 20x"
     case team = "Team"
+    case enterprise = "Enterprise"
 }
 
 enum CopilotPlan: String, CaseIterable, Codable, Sendable {

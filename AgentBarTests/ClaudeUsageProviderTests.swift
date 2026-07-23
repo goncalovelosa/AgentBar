@@ -549,6 +549,161 @@ final class ClaudeUsageProviderTests: XCTestCase {
         XCTAssertEqual(usage.fiveHourUsage.used, 19.0)
         XCTAssertEqual(usage.weeklyUsage?.used, 50.0)
     }
+
+    // MARK: - Enterprise (extra_usage) plan support
+
+    func testUsesExtraUsageForEnterpriseWhenRollingWindowsNull() async throws {
+        let defaults = makeDefaultsSuite()
+        let json = """
+        {
+            "five_hour": null,
+            "seven_day": null,
+            "extra_usage": {
+                "is_enabled": true,
+                "monthly_limit": 100000,
+                "used_credits": 45710,
+                "utilization": 45.71
+            }
+        }
+        """
+        MockURLProtocol.stubResponse(data: Data(json.utf8), statusCode: 200)
+
+        let provider = ClaudeUsageProvider(
+            session: MockURLProtocol.session(),
+            credentialProvider: { "test-token" },
+            defaults: defaults
+        )
+
+        let usage = try await provider.fetchUsage()
+
+        // Monthly budget surfaces as the peak metric; no weekly window exists.
+        XCTAssertEqual(usage.fiveHourUsage.used, 45.71, accuracy: 0.001)
+        XCTAssertEqual(usage.fiveHourUsage.total, 100)
+        XCTAssertEqual(usage.fiveHourUsage.unit, .percent)
+        XCTAssertNil(usage.weeklyUsage)
+        XCTAssertEqual(usage.planName, ClaudePlan.enterprise.rawValue)
+    }
+
+    func testEnterpriseFallbackOverridesManualPlanSetting() async throws {
+        let defaults = makeDefaultsSuite()
+        defaults.set(ClaudePlan.pro.rawValue, forKey: "claudePlan")
+        let json = """
+        {
+            "five_hour": null,
+            "seven_day": null,
+            "extra_usage": {
+                "is_enabled": true,
+                "monthly_limit": 100000,
+                "used_credits": 0.0,
+                "utilization": 0.0
+            }
+        }
+        """
+        MockURLProtocol.stubResponse(data: Data(json.utf8), statusCode: 200)
+
+        let provider = ClaudeUsageProvider(
+            session: MockURLProtocol.session(),
+            credentialProvider: { "test-token" },
+            defaults: defaults
+        )
+
+        let usage = try await provider.fetchUsage()
+
+        // utilization 0 is still a real Enterprise reading (fresh month); the
+        // response shape wins over the manually selected Pro plan.
+        XCTAssertEqual(usage.fiveHourUsage.used, 0.0)
+        XCTAssertEqual(usage.planName, ClaudePlan.enterprise.rawValue)
+        XCTAssertNil(usage.weeklyUsage)
+    }
+
+    func testIgnoresExtraUsageWhenRollingWindowsPresent() async throws {
+        let defaults = makeDefaultsSuite()
+        let json = """
+        {
+            "five_hour": {"utilization": 19.0, "resets_at": "2026-02-14T18:00:01+00:00"},
+            "seven_day": {"utilization": 50.0, "resets_at": "2026-02-16T09:00:00+00:00"},
+            "extra_usage": {
+                "is_enabled": true,
+                "monthly_limit": 100000,
+                "used_credits": 45710,
+                "utilization": 45.71
+            }
+        }
+        """
+        MockURLProtocol.stubResponse(data: Data(json.utf8), statusCode: 200)
+
+        let provider = ClaudeUsageProvider(
+            session: MockURLProtocol.session(),
+            credentialProvider: { "test-token" },
+            defaults: defaults
+        )
+
+        let usage = try await provider.fetchUsage()
+
+        // Max/Pro with overage active: rolling windows take precedence and
+        // extra_usage must not leak into the displayed metric or plan label.
+        XCTAssertEqual(usage.fiveHourUsage.used, 19.0)
+        XCTAssertEqual(usage.weeklyUsage?.used, 50.0)
+        XCTAssertEqual(usage.planName, ClaudePlan.pro.rawValue)
+    }
+
+    func testIgnoresExtraUsageWhenDisabled() async throws {
+        let defaults = makeDefaultsSuite()
+        let json = """
+        {
+            "five_hour": null,
+            "seven_day": null,
+            "extra_usage": {
+                "is_enabled": false,
+                "monthly_limit": 100000,
+                "used_credits": 0.0,
+                "utilization": 12.0
+            }
+        }
+        """
+        MockURLProtocol.stubResponse(data: Data(json.utf8), statusCode: 200)
+
+        let provider = ClaudeUsageProvider(
+            session: MockURLProtocol.session(),
+            credentialProvider: { "test-token" },
+            defaults: defaults
+        )
+
+        let usage = try await provider.fetchUsage()
+
+        // is_enabled=false → no Enterprise fallback; falls back to empty windows.
+        XCTAssertEqual(usage.fiveHourUsage.used, 0)
+        XCTAssertEqual(usage.planName, ClaudePlan.pro.rawValue)
+    }
+
+    func testIgnoresExtraUsageWithNullUtilization() async throws {
+        let defaults = makeDefaultsSuite()
+        let json = """
+        {
+            "five_hour": null,
+            "seven_day": null,
+            "extra_usage": {
+                "is_enabled": true,
+                "monthly_limit": 100000,
+                "used_credits": 0.0,
+                "utilization": null
+            }
+        }
+        """
+        MockURLProtocol.stubResponse(data: Data(json.utf8), statusCode: 200)
+
+        let provider = ClaudeUsageProvider(
+            session: MockURLProtocol.session(),
+            credentialProvider: { "test-token" },
+            defaults: defaults
+        )
+
+        let usage = try await provider.fetchUsage()
+
+        // No real percentage → nothing to display; do not fabricate Enterprise.
+        XCTAssertEqual(usage.fiveHourUsage.used, 0)
+        XCTAssertEqual(usage.planName, ClaudePlan.pro.rawValue)
+    }
 }
 
 // MARK: - Mock URL Protocol
